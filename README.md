@@ -1,55 +1,49 @@
-# Waste-Segregation-System-Using-Image-Classification
+# Waste Segregation Using Image Classification
 
-This project presents an automated waste segregation system using image classification models. The objective is to classify waste into appropriate categories such as **organic**, **recyclable**, and **hazardous**, supporting cleaner and more sustainable waste management through robotics and AI.
+Image classifiers that sort waste into **food waste** and **metal cans**, built as the vision component of a robotic waste-segregation system. Three approaches are compared: a custom CNN, CNN features + SVM, and VGG16 transfer learning.
 
----
-
-## Project Overview
-
-Effective waste segregation plays a vital role in promoting environmental sustainability and efficient recycling processes. This system uses image classification to identify different waste types, which can then be physically segregated through robotic mechanisms. The project compares multiple machine learning and deep learning approaches to determine the most suitable model for real-time waste classification.
+**Best result:** VGG16 transfer learning, **up to 98.3% validation accuracy**.
 
 ---
 
 ## Dataset
+- **Source:** [Waste Segregation Image Dataset (Kaggle)](https://www.kaggle.com/datasets/aashidutt3/waste-segregation-image-dataset), `Robotics_Dataset` folder
+- **Classes (2):** `food_waste`, `metal_cans`
+- **Split:** 10,736 training images, 298 test images (used as the validation set)
+- **Preprocessing:** resized to 256 × 256, pixel values scaled to [0, 1]
 
-- **Dataset Used**: Waste Segregation Image Dataset
-- **Categories**: Organic, Recyclable, Hazardous
-- **Preprocessing**: Images were resized, normalized, and split into training and testing sets.
+## Approaches
+| Notebook | Model |
+|---|---|
+| `CNN.ipynb` | Custom CNN: 3 Conv2D blocks (32 → 64 → 128 filters) with BatchNorm and MaxPooling, Dense 128 → 64, sigmoid output |
+| `SVM.ipynb` | The same CNN trained for 10 epochs, then its outputs used as features for a linear SVM (scikit-learn `SVC`) |
+| `Using_VGG16.ipynb` | VGG16 pre-trained on ImageNet (frozen) + Dense 4096 → 4096 with dropout, sigmoid output |
 
----
+All models use binary cross-entropy and the Adam optimizer.
 
-## Included Notebooks
+## Results (validation set, 298 images)
+| Approach | Validation accuracy | Notes |
+|---|---|---|
+| **VGG16 transfer learning** | **98.3% best**, 95.0% final (15 epochs) | Best and most stable |
+| Custom CNN (end-to-end) | 94.0% best, 91.6% final (10 epochs) | Measured in the SVM notebook's CNN training run |
+| CNN features + linear SVM | 76.8% | Lower than the CNN alone (see notes) |
 
-This repository contains implementations and experiments using the following models:
+`CNN.ipynb` contains the model and training code, but its saved outputs come from an experimental run on a small sample, so no number is reported from it.
 
-- `cnn_model.ipynb` — Custom Convolutional Neural Network (CNN)
-- `svm_model.ipynb` — Support Vector Machine (SVM)
-- `vgg16_model.ipynb` — VGG16 using Transfer Learning
+### Notes
+- Pre-trained ImageNet features (VGG16) generalize best with this amount of data.
+- In `SVM.ipynb`, features and labels are read from a shuffled dataset in two separate passes, so they may not line up. That likely explains why the SVM scores below the CNN it is built on. Reading features and labels in one pass would fix it.
+- Each model has a single sigmoid output: a score above 0.5 means `metal_cans`, otherwise `food_waste`.
 
-Each notebook includes:
-- Data loading and preprocessing
-- Model architecture and training
-- Evaluation metrics and visualizations
+## Run
+The notebooks were written for Google Colab with a GPU.
+1. Put your Kaggle API token (`kaggle.json`) in the Colab working directory (needed for the dataset download cell).
+2. Open a notebook in Colab and run all cells.
 
----
+Do not commit `kaggle.json`: it contains your personal API key.
 
-## Results Summary
+## Tech stack
+Python · TensorFlow / Keras · VGG16 · scikit-learn · NumPy · Matplotlib · Google Colab
 
-| Model    | Performance | Remarks |
-|----------|-------------|---------|
-| CNN      | High        | Good baseline performance with tuned parameters |
-| SVM      | Moderate    | Simpler and faster but lower accuracy |
-| VGG16    | Highest     | Best generalization and feature extraction due to transfer learning |
-
----
-
-## Tech Stack
-
-- Python
-- TensorFlow / Keras
-- Scikit-learn
-- OpenCV
-- NumPy & Matplotlib
-- Jupyter Notebook / Google Colab
-
----
+## License
+[MIT](LICENSE)
